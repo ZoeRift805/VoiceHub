@@ -10,8 +10,9 @@ PG_USER="user"
 PG_DB_NAME="voicehub"
 
 # 镜像地址常量
-VOICEHUB_IMAGE="mirror.houlang.cloud/ghcr/laoshuikaixue/voicehub:latest"
-POSTGRES_IMAGE="ghcr.nju.edu.cn/laoshuikaixue/voicehub-postgres:latest"
+IMAGE_REPOSITORY="mirror.houlang.cloud/ghcr/laoshuikaixue"
+VOICEHUB_IMAGE="${IMAGE_REPOSITORY}/voicehub:latest"
+POSTGRES_IMAGE="${IMAGE_REPOSITORY}/voicehub-postgres:latest"
 
 # 颜色输出
 RED='\033[0;31m'
@@ -130,7 +131,7 @@ services:
     restart: unless-stopped
 
   postgres:
-    image: ghcr.nju.edu.cn/laoshuikaixue/voicehub-postgres:latest
+    image: POSTGRES_IMAGE_PLACEHOLDER
     environment:
       - POSTGRES_USER=user
       - POSTGRES_PASSWORD=PG_PWD_PLACEHOLDER
@@ -156,6 +157,7 @@ generate_config() {
 
     # sed 批量替换占位符
     sed -i "s|VOICEHUB_IMAGE_PLACEHOLDER|${VOICEHUB_IMAGE}|g" "${COMPOSE_FILE}"
+    sed -i "s|POSTGRES_IMAGE_PLACEHOLDER|${POSTGRES_IMAGE}|g" "${COMPOSE_FILE}"
     sed -i "s|PG_PWD_PLACEHOLDER|${PG_PASSWORD}|g" "${COMPOSE_FILE}"
     sed -i "s|JWT_SECRET_PLACEHOLDER|${JWT_SECRET}|g" "${COMPOSE_FILE}"
 
@@ -315,7 +317,7 @@ update_version() {
     cd "${COMPOSE_DIR}" && ${DOCKER_COMPOSE_CMD} down 2>/dev/null || true
     sleep 2
 
-    sed -Ei "s~^([[:blank:]]*image:[[:blank:]]*)(['\"]?)(ghcr\.nju\.edu\.cn|ghcr\.io)/laoshuikaixue/voicehub:latest\2([[:blank:]]*(#.*)?)$~\1\2${VOICEHUB_IMAGE}\2\4~" "${COMPOSE_FILE}"
+    sed -Ei "s~^([[:blank:]]*image:[[:blank:]]*)(['\"]?)(ghcr\.nju\.edu\.cn|ghcr\.io)/laoshuikaixue/(voicehub|voicehub-postgres):latest\2([[:blank:]]*(#.*)?)$~\1\2${IMAGE_REPOSITORY}/\4:latest\2\5~" "${COMPOSE_FILE}"
 
     # 直接启动服务，沿用旧数据、旧配置，跳过初始化
     echo -e "${YELLOW}使用现有配置与数据库，直接启动服务${NC}"
