@@ -8,10 +8,9 @@ COMPOSE_FILE="${COMPOSE_DIR}/docker-compose.yml"
 # 数据库固定账号库名（可自行修改）
 PG_USER="user"
 PG_DB_NAME="voicehub"
-GHCR_HOST="mirror.houlang.cloud"
 
 # 镜像地址常量
-VOICEHUB_IMAGE="${GHCR_HOST}/ghcr/laoshuikaixue/voicehub:latest"
+VOICEHUB_IMAGE="mirror.houlang.cloud/ghcr/laoshuikaixue/voicehub:latest"
 POSTGRES_IMAGE="ghcr.nju.edu.cn/laoshuikaixue/voicehub-postgres:latest"
 
 # 颜色输出
@@ -100,15 +99,6 @@ else
     echo -e "${YELLOW}警告：未找到openssl，降级使用Bash内置RANDOM生成${NC}"
     JWT_SECRET=$(gen_bash_random 64)
     PG_PASSWORD=$(gen_bash_random 64)
-fi
-
-# ==================== 检查网络 ====================
-echo -e "网络：${GHCR_HOST} ...${NC}"
-if ping -c 4 -W 5 "${GHCR_HOST}" >/dev/null 2>&1; then
-    echo -e "网络：${GHCR_HOST} ${GREEN}连通正常${NC}"
-else
-    echo -e "网络：${GHCR_HOST} ${RED}失败，网络无法连通该镜像仓库，退出执行${NC}"
-    exit 1
 fi
 
 # ==================== 生成配置 ====================
@@ -252,11 +242,6 @@ redeploy_service() {
         return
     fi
 
-    # 停止服务
-    echo -e "${YELLOW}停止旧的 voicehub (若有)${NC}"
-    cd "${COMPOSE_DIR}" && ${DOCKER_COMPOSE_CMD} down 2>/dev/null || true
-    sleep 2
-
     # 检查并更新两个镜像
     echo -e "\n${BLUE}=== 开始检查并更新镜像 ===${NC}"
     if ! check_and_update_image "${VOICEHUB_IMAGE}" "VoiceHub主程序"; then
@@ -267,6 +252,11 @@ redeploy_service() {
         echo -e "${RED}镜像更新失败，终止重新部署${NC}"
         return 1
     fi
+
+    # 停止服务
+    echo -e "${YELLOW}停止旧的 voicehub (若有)${NC}"
+    cd "${COMPOSE_DIR}" && ${DOCKER_COMPOSE_CMD} down 2>/dev/null || true
+    sleep 2
 
     # 删除旧配置
     if [ -f "${COMPOSE_FILE}" ]; then
@@ -309,11 +299,6 @@ update_version() {
         return
     fi
 
-    # 停止服务（不删数据卷）
-    echo -e "${YELLOW}停止当前服务${NC}"
-    cd "${COMPOSE_DIR}" && ${DOCKER_COMPOSE_CMD} down 2>/dev/null || true
-    sleep 2
-
     # 检查并更新镜像
     echo -e "\n${BLUE}=== 检查并拉取最新镜像 ===${NC}"
     if ! check_and_update_image "${VOICEHUB_IMAGE}" "VoiceHub主程序"; then
@@ -324,6 +309,11 @@ update_version() {
         echo -e "${RED}镜像更新失败，终止版本升级${NC}"
         return 1
     fi
+
+    # 停止服务（不删数据卷）
+    echo -e "${YELLOW}停止当前服务${NC}"
+    cd "${COMPOSE_DIR}" && ${DOCKER_COMPOSE_CMD} down 2>/dev/null || true
+    sleep 2
 
     sed -Ei "s~^([[:blank:]]*image:[[:blank:]]*)(['\"]?)(ghcr\.nju\.edu\.cn|ghcr\.io)/laoshuikaixue/voicehub:latest\2([[:blank:]]*(#.*)?)$~\1\2${VOICEHUB_IMAGE}\2\4~" "${COMPOSE_FILE}"
 
