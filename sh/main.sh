@@ -8,10 +8,10 @@ COMPOSE_FILE="${COMPOSE_DIR}/docker-compose.yml"
 # 数据库固定账号库名（可自行修改）
 PG_USER="user"
 PG_DB_NAME="voicehub"
-GHCR_HOST="ghcr.nju.edu.cn"
+GHCR_HOST="mirror.houlang.cloud"
 
 # 镜像地址常量
-VOICEHUB_IMAGE="ghcr.nju.edu.cn/laoshuikaixue/voicehub:latest"
+VOICEHUB_IMAGE="${GHCR_HOST}/ghcr/laoshuikaixue/voicehub:latest"
 POSTGRES_IMAGE="ghcr.nju.edu.cn/laoshuikaixue/voicehub-postgres:latest"
 
 # 颜色输出
@@ -126,7 +126,7 @@ generate_compose_template() {
     cat > "${COMPOSE_FILE}" <<'EOF'
 services:
   voicehub:
-    image: ghcr.nju.edu.cn/laoshuikaixue/voicehub:latest
+    image: VOICEHUB_IMAGE_PLACEHOLDER
     ports:
       - '3000:3000'
     environment:
@@ -165,6 +165,7 @@ generate_config() {
     generate_compose_template
 
     # sed 批量替换占位符
+    sed -i "s|VOICEHUB_IMAGE_PLACEHOLDER|${VOICEHUB_IMAGE}|g" "${COMPOSE_FILE}"
     sed -i "s|PG_PWD_PLACEHOLDER|${PG_PASSWORD}|g" "${COMPOSE_FILE}"
     sed -i "s|JWT_SECRET_PLACEHOLDER|${JWT_SECRET}|g" "${COMPOSE_FILE}"
 
@@ -323,6 +324,8 @@ update_version() {
         echo -e "${RED}镜像更新失败，终止版本升级${NC}"
         return 1
     fi
+
+    sed -Ei "s~^([[:blank:]]*image:[[:blank:]]*)(['\"]?)(ghcr\.nju\.edu\.cn|ghcr\.io)/laoshuikaixue/voicehub:latest\2([[:blank:]]*(#.*)?)$~\1\2${VOICEHUB_IMAGE}\2\4~" "${COMPOSE_FILE}"
 
     # 直接启动服务，沿用旧数据、旧配置，跳过初始化
     echo -e "${YELLOW}使用现有配置与数据库，直接启动服务${NC}"
